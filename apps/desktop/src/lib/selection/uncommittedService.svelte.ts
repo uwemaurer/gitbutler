@@ -17,13 +17,13 @@ import {
 	type CheckboxStatus,
 	uncommittedActions
 } from '$lib/selection/uncommitted';
+import {  createPersistConfig } from '$lib/state/reduxStorage';
 import { InjectionToken } from '@gitbutler/core/context';
 import { reactive } from '@gitbutler/shared/reactiveUtils.svelte';
 import { type Reactive } from '@gitbutler/shared/storeUtils';
 import { isDefined } from '@gitbutler/ui/utils/typeguards';
 import { type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 import { persistReducer } from 'redux-persist';
-import storage from 'redux-persist/es/storage';
 import type { UnifiedDiff } from '$lib/hunks/diff';
 import type { ChangeDiff, DiffService } from '$lib/hunks/diffService.svelte';
 import type { ClientState } from '$lib/state/clientState.svelte';
@@ -62,10 +62,7 @@ export class UncommittedService {
 		private diffService: DiffService
 	) {
 		this.dispatch = clientState.dispatch;
-		const persistConfig = {
-			key: uncommittedSlice.reducerPath,
-			storage: storage
-		};
+		const persistConfig = createPersistConfig(uncommittedSlice.reducerPath);
 
 		clientState.inject(
 			uncommittedSlice.reducerPath,

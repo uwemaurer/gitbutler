@@ -1,6 +1,7 @@
 import { messageQueueAdapter, messageQueueSlice } from '$lib/codegen/messageQueueSlice';
 import { tauriBaseQuery } from '$lib/state/backendQuery';
 import { butlerModule } from '$lib/state/butlerModule';
+import { storageWithLogging } from '$lib/state/reduxStorage';
 import { ReduxTag } from '$lib/state/tags';
 import { uiStateSlice } from '$lib/state/uiState.svelte';
 import { InjectionToken } from '@gitbutler/core/context';
@@ -16,7 +17,7 @@ import {
 } from '@reduxjs/toolkit/query';
 import { FLUSH, PAUSE, PERSIST, persistReducer, PURGE, REGISTER, REHYDRATE } from 'redux-persist';
 import persistStore from 'redux-persist/lib/persistStore';
-import storage from 'redux-persist/lib/storage';
+import {default as reduxStorage} from 'redux-persist/lib/storage';
 import type { PostHogWrapper } from '$lib/analytics/posthog';
 import type { IBackend } from '$lib/backend';
 import type { GitHubClient } from '$lib/forge/github/githubClient';
@@ -43,6 +44,8 @@ export type GitHubApi = ReturnType<typeof createGitHubApi>;
 export type GitLabApi = ReturnType<typeof createGitLabApi>;
 
 export const CLIENT_STATE = new InjectionToken<ClientState>('ClientState');
+
+const storage = storageWithLogging(reduxStorage);
 
 /**
  * A redux store with dependency injection through middleware.
@@ -143,7 +146,7 @@ function createStore(params: {
 		params;
 
 	// We can't use the `persistStore` function because it doesn't work
-	// with injected reducers. We should inject all reduces so we don't
+	// with injected reducers. We should inject all reducers so we don't
 	// need to know about them in this file.
 	const reducer = combineSlices(
 		// RTK Query API for the back end.
@@ -156,7 +159,7 @@ function createStore(params: {
 			reducer: persistReducer(
 				{
 					key: uiStateSlice.reducerPath,
-					storage: storage
+					storage
 				},
 				uiStateSlice.reducer
 			)
@@ -172,7 +175,7 @@ function createStore(params: {
 	const store = configureStore({
 		reducer,
 		middleware: (getDefaultMiddleware) => {
-			return getDefaultMiddleware({
+			const middleware = getDefaultMiddleware({
 				thunk: {
 					extraArgument: {
 						backend,
@@ -184,8 +187,9 @@ function createStore(params: {
 				serializableCheck: {
 					ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
 					// skip the serializable check for rtk-query cache (contains only serializable data)
-					ignoredPaths: ['backend', 'github', 'gitlab']
-				}
+					ignoredPaths: ['backend', 'github', 'gitlab', 'uncommitted']
+				},
+				immutableCheck: false
 			}).concat(backendApi.middleware, githubApi.middleware, gitlabApi.middleware);
 		}
 	});

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { setup as setupIndexedDB } from "vitest-indexeddb";
 
 // https://github.com/testing-library/svelte-testing-library/issues/284#issuecomment-2082726160
 Element.prototype.animate = () => ({
@@ -7,3 +8,6 @@ Element.prototype.animate = () => ({
 	cancel: () => {},
 	finish: () => {}
 });
+
+
+setupIndexedDB();

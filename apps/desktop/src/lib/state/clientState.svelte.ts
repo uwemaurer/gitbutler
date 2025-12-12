@@ -14,6 +14,7 @@ import {
 	type QueryReturnValue,
 	type RootState
 } from '@reduxjs/toolkit/query';
+import { createLogger } from 'redux-logger';
 import { FLUSH, PAUSE, PERSIST, persistReducer, PURGE, REGISTER, REHYDRATE } from 'redux-persist';
 import persistStore from 'redux-persist/lib/persistStore';
 import storage from 'redux-persist/lib/storage';
@@ -187,6 +188,17 @@ function createStore(params: {
 					ignoredPaths: ['backend', 'github', 'gitlab']
 				}
 			}).concat(backendApi.middleware, githubApi.middleware, gitlabApi.middleware);
+
+			if (process.env.NODE_ENV === 'development') {
+				const logger = createLogger({
+					collapsed: true,
+					duration: true,
+					timestamp: true
+					//diff: true,
+				});
+				middleware.push(logger);
+			}
+			return middleware;
 		}
 	});
 
